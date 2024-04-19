@@ -265,3 +265,84 @@ def generate_sudoku(size, removed):
     sudoku.remove_cells()
     board = sudoku.get_board()
     return board
+
+class cell():
+    def __init__(self, value, row, col, screen):
+        self.value = value
+        self.row = row
+        self.sketched_value = None
+        self.col = col
+        self.screen = screen
+        self.selected = False
+
+    def set_cell_value(self, value):
+        self.value = value
+
+    def set_sketched_value(self, value):
+        self.sketched_value = value
+
+    def draw(self):
+        cell_size = 50
+        cell_x = self.col * cell_size
+        cell_y = self.row * cell_size
+
+        cell_rect = pygame.Rect(cell_x, cell_y, cell_size, cell_size)
+        pygame.draw.rect(self.screen, (255, 255, 255), cell_rect)
+
+        if self.value != 0:
+            font = pygame.font.Font(None, 36)
+            text_surface = font.render(str(self.value), True, (0,0,0))
+            text_rect = text_surface.get_rect(center = cell_rect.center)
+            self.secreen.blit(text_surface, text_rect)
+
+        if self.selected:
+            pygame.draw.rect(self.screen, (255, 0, 0), cell_rect, 3)
+
+
+class Board():
+    def __init__(self, width, height, screen, difficulty):
+        self.width = width
+        self.height = height
+        self.difficulty = difficulty
+        self.screen = screen
+
+    def draw(self):
+        for i in range(10):
+            if i % 3 == 0:
+                thickness = 3
+            else:
+                thickness = 1
+            pygame.draw.line(self.screen, (0,0,0), (i * 50, 0), (i * 50, 450), thickness)
+            pygame.draw.line(self.screen, (0,0,0), (0, i * 50), (450, i * 50), thickness)
+        for row in self.cells:
+            for cell in row:
+                cell.draw()
+
+    def select(self, row, col):
+        self.selected_cell = self.cells[row][col]
+        ##### USER NEEDS TO EDIT VALUE #####
+
+    # def click(self, x, y):
+    #     if self.selected_cell is not None:
+    #         x, y = int(x), int(y)
+    #         return x, y
+    #     else:
+    #         return None
+
+    def clear(self):
+        self.value = None
+
+    def sketch(self, value):
+        self.sketched_value = value
+        Board.draw(self.sketched_value)
+
+    def place_number(self, value):
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_RETURN] or keys[pygame.K_KP_ENTER]:
+            self.selected_cell = value
+            Board.draw(self.selected_cell)
+
+
+
+
+
