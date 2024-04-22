@@ -63,11 +63,10 @@ class SudokuGenerator:
     '''
 
     def valid_in_row(self, row, num):
-        for cell in row:
-            if cell == num:
+        for col in range(self.row_length):
+            if self.board[row][col] == num:
                 return False
-            else:
-                return True
+        return True
 
     '''
 	Determines if num is contained in the specified column (vertical) of the board
@@ -81,11 +80,10 @@ class SudokuGenerator:
     '''
 
     def valid_in_col(self, col, num):
-        for cell in col:
-            if cell == num:
+        for row in range(self.row_length):
+            if self.board[row][col] == num:
                 return False
-            else:
-                return True
+        return True
 
     '''
 	Determines if num is contained in the 3x3 box specified on the board
@@ -305,42 +303,132 @@ class Board():
         self.height = height
         self.difficulty = difficulty
         self.screen = screen
+        self.cells = [[cell(0, i, j, screen) for j in range(9)] for i in range(9)]
+        self.selected_cell = None
 
     def draw(self):
+        self.screen.fill((255, 255, 255))
+
+        cell_size = self.width // 9
         for i in range(10):
             if i % 3 == 0:
-                thickness = 3
+                line_thickness = 3
             else:
-                thickness = 1
-            pygame.draw.line(self.screen, (0,0,0), (i * 50, 0), (i * 50, 450), thickness)
-            pygame.draw.line(self.screen, (0,0,0), (0, i * 50), (450, i * 50), thickness)
-        for row in self.cells:
-            for cell in row:
-                cell.draw()
+                line_thickness = 1
+            pygame.draw.line(self.screen, (0, 0, 0), (i * cell_size, 0), (i * cell_size, self.height), line_thickness)
+            pygame.draw.line(self.screen, (0, 0, 0), (0, i * cell_size), (self.width, i * cell_size), line_thickness)
+
+
+        font = pygame.font.Font(None, 36)
+        for i in range(9):
+            for j in range(9):
+                cell_value = self.cells[i][j].value
+                sketched_value = self.cells[i][j].sketched_value
+                if sketched_value is not None:
+                    text_surface = font.render(str(sketched_value), True, (150, 150, 150))
+                    text_rect = text_surface.get_rect(topleft=((j * cell_size) + 5, (i * cell_size) + 5))
+                    self.screen.blit(text_surface, text_rect)
+                elif cell_value != 0:
+                    text_surface = font.render(str(cell_value), True, (0, 0, 0))
+                    text_rect = text_surface.get_rect(
+                        center=((j * cell_size) + cell_size // 2, (i * cell_size) + cell_size // 2))
+                    self.screen.blit(text_surface, text_rect)
+
+        for i in range(0, self.width, cell_size * 3):
+            pygame.draw.line(self.screen, (0, 0, 0), (i, 0), (i, self.height), 3)
+            pygame.draw.line(self.screen, (0, 0, 0), (0, i), (self.width, i), 3)
+
+
+        if self.selected_cell:
+            selected_rect = pygame.Rect(self.selected_cell.col * cell_size, self.selected_cell.row * cell_size,cell_size, cell_size)
+            pygame.draw.rect(self.screen, (255, 0, 0), selected_rect, 3)
 
     def select(self, row, col):
+        for r in range(9):
+            for c in range(9):
+                self.cells[r][c].selected = False
+        self.cells[row][col].selected = True
         self.selected_cell = self.cells[row][col]
-        ##### USER NEEDS TO EDIT VALUE #####
-
-    # def click(self, x, y):
-    #     if self.selected_cell is not None:
-    #         x, y = int(x), int(y)
-    #         return x, y
-    #     else:
-    #         return None
+    def click(self, x, y):
+        cell_size = 50
+        col = x // cell_size
+        row = y // cell_size
+        if 0 <= row < 9 and 0 <= col < 9:
+            return row, col
+        else:
+            return None
 
     def clear(self):
-        self.value = None
+        if self.selected_cell:
+            self.selected_cell.set_cell_value(0)
 
     def sketch(self, value):
-        self.sketched_value = value
-        Board.draw(self.sketched_value)
+        if self.selected_cell:
+            self.selected_cell.set_sketched_value(value)
+            # Display sketched value at the top left corner of the cell
+            self.selected_cell.draw()  # Redraw the cell with the sketched value
+
 
     def place_number(self, value):
-        keys = pygame.key.get_pressed()
-        if keys[pygame.K_RETURN] or keys[pygame.K_KP_ENTER]:
-            self.selected_cell = value
-            Board.draw(self.selected_cell)
+        if self.selected_cell:
+            self.selected_cell.set_cell_value(value)
+            self.selected_cell.set_sketched_value(None)
+
+
+def main():
+
+    pygame.init()
+
+    # Set window dimensions
+    WIDTH, HEIGHT = 450, 450
+
+    # Create screen
+    SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
+    pygame.display.set_caption('Sudoku')
+
+    # Generate Sudoku puzzle
+    sudoku_board = generate_sudoku(9, 40)  # Adjust the difficulty level and number of cells to remove as needed
+
+    # Create board instance
+    board = Board(WIDTH, HEIGHT, SCREEN, "Easy")
+
+    # Set cell values based on generated puzzle
+    for i in range(9):
+        for j in range(9):
+            board.cells[i][j].value = sudoku_board[i][j]
+
+    # Main game loop
+    running = True
+    while running:
+        # Event handling
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                # Handle mouse click
+                mouse_x, mouse_y = pygame.mouse.get_pos()
+                row, col = mouse_y // 50, mouse_x // 50  # Convert mouse coordinates to row and column indices
+                if 0 <= row < 9 and 0 <= col < 9:
+                    board.select(row, col)
+            elif event.type == pygame.KEYDOWN:
+                # Handle key press (for entering numbers)
+                if board.selected_cell:
+                    if event.key == pygame.K_BACKSPACE:
+                        board.selected_cell.set_cell_value(0)
+                    elif event.key in range(pygame.K_1, pygame.K_9 + 1):
+                        board.place_number(event.key - pygame.K_0)
+                    elif event.key == pygame.K_RETURN:
+                        board.sketch(0)  # Clear sketched value when pressing Enter
+
+        # Draw the board
+        SCREEN.fill((255, 255, 255))  # Clear the screen
+        board.draw()
+        pygame.display.flip()  # Update the display
+
+    pygame.quit()
+
+if __name__ == "__main__":
+    main()
 
 
 
