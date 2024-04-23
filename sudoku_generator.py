@@ -291,7 +291,7 @@ class cell():
             font = pygame.font.Font(None, 36)
             text_surface = font.render(str(self.value), True, (0,0,0))
             text_rect = text_surface.get_rect(center = cell_rect.center)
-            self.secreen.blit(text_surface, text_rect)
+            self.screen.blit(text_surface, text_rect)
 
         if self.selected:
             pygame.draw.rect(self.screen, (255, 0, 0), cell_rect, 3)
@@ -372,65 +372,92 @@ class Board():
     def place_number(self, value):
         if self.selected_cell:
             self.selected_cell.set_cell_value(value)
-            self.selected_cell.set_sketched_value(None)
 
+    def clear(self):
+        if self.selected_cell:
+            self.selected_cell.set_cell_value(0)
+
+
+import pygame
 
 def main():
-
     pygame.init()
 
     # Set window dimensions
-    WIDTH, HEIGHT = 450, 450
+    SCREEN_WIDTH, SCREEN_HEIGHT = 600, 400
 
     # Create screen
-    SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
+    SCREEN = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
     pygame.display.set_caption('Sudoku')
 
-    # Generate Sudoku puzzle
-    sudoku_board = generate_sudoku(9, 40)  # Adjust the difficulty level and number of cells to remove as needed
+    # Define colors
+    WHITE = (255, 255, 255)
+    BLACK = (0, 0, 0)
+    GRAY = (200, 200, 200)
 
-    # Create board instance
-    board = Board(WIDTH, HEIGHT, SCREEN, "Easy")
+    # Define fonts
+    FONT = pygame.font.Font(None, 36)
 
-    # Set cell values based on generated puzzle
-    for i in range(9):
-        for j in range(9):
-            board.cells[i][j].value = sudoku_board[i][j]
+    # Define button properties
+    BUTTON_WIDTH = 200
+    BUTTON_HEIGHT = 50
+    BUTTON_GAP = 20
+    BUTTON_X = (SCREEN_WIDTH - BUTTON_WIDTH) // 2
+    EASY_BUTTON_Y = 100
+    MEDIUM_BUTTON_Y = EASY_BUTTON_Y + BUTTON_HEIGHT + BUTTON_GAP
+    HARD_BUTTON_Y = MEDIUM_BUTTON_Y + BUTTON_HEIGHT + BUTTON_GAP
+
+
+
+    # Function to draw buttons
+    def draw_button(text, x, y):
+        button_rect = pygame.Rect(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+        pygame.draw.rect(SCREEN, GRAY, button_rect)
+        pygame.draw.rect(SCREEN, BLACK, button_rect, 2)
+        text_surface = FONT.render(text, True, BLACK)
+        text_rect = text_surface.get_rect(center=button_rect.center)
+        SCREEN.blit(text_surface, text_rect)
 
     # Main game loop
     running = True
     while running:
-        # Event handling
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
             elif event.type == pygame.MOUSEBUTTONDOWN:
-                # Handle mouse click
-                mouse_x, mouse_y = pygame.mouse.get_pos()
-                row, col = mouse_y // 50, mouse_x // 50  # Convert mouse coordinates to row and column indices
-                if 0 <= row < 9 and 0 <= col < 9:
-                    board.select(row, col)
-            elif event.type == pygame.KEYDOWN:
-                # Handle key press (for entering numbers)
-                if board.selected_cell:
-                    if event.key == pygame.K_BACKSPACE:
-                        board.selected_cell.set_cell_value(0)
-                    elif event.key in range(pygame.K_1, pygame.K_9 + 1):
-                        board.place_number(event.key - pygame.K_0)
-                    elif event.key == pygame.K_RETURN:
-                        board.sketch(0)  # Clear sketched value when pressing Enter
+                mouse_pos = pygame.mouse.get_pos()
+                if EASY_BUTTON_Y <= mouse_pos[1] <= EASY_BUTTON_Y + BUTTON_HEIGHT:
+                    sudoku_board = generate_sudoku(9, 30)  #
+                    pygame.display.set_caption("Board Display")
+                    board = Board(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN, "Easy")
+                    board.draw(sudoku_board)
 
-        # Draw the board
-        SCREEN.fill((255, 255, 255))  # Clear the screen
-        board.draw()
-        pygame.display.flip()  # Update the display
+
+
+                    # Code to handle easy difficulty
+                elif MEDIUM_BUTTON_Y <= mouse_pos[1] <= MEDIUM_BUTTON_Y + BUTTON_HEIGHT:
+                    print("Medium button clicked")
+                    # Code to handle medium difficulty
+                elif HARD_BUTTON_Y <= mouse_pos[1] <= HARD_BUTTON_Y + BUTTON_HEIGHT:
+                    print("Hard button clicked")
+                    # Code to handle hard difficulty
+
+        # Clear the screen
+        SCREEN.fill(WHITE)
+
+        # Draw buttons
+        draw_button("Easy", BUTTON_X, EASY_BUTTON_Y)
+        draw_button("Medium", BUTTON_X, MEDIUM_BUTTON_Y)
+        draw_button("Hard", BUTTON_X, HARD_BUTTON_Y)
+
+        # Update the display
+        pygame.display.flip()
 
     pygame.quit()
 
+
+
 if __name__ == "__main__":
     main()
-
-
-
 
 
