@@ -391,28 +391,26 @@ def main():
     # Define colors
     WHITE = (255, 255, 255)
     BLACK = (0, 0, 0)
-    GRAY = (200, 200, 200)
+    ORANGE = (255, 165, 0)
+    LIGHT_BLUE = (173, 216, 230)  # Light blue color for background
 
     # Define fonts
-    FONT = pygame.font.Font(None, 36)
+    WELCOME_FONT = pygame.font.Font(None, 48)  # Font size for the welcome text
+    SELECT_FONT = pygame.font.Font(None, 36)   # Font size for the select game mode text
 
     # Define button properties
-    BUTTON_WIDTH = 200
+    BUTTON_WIDTH = 100  # Reduced button width to fit side by side
     BUTTON_HEIGHT = 50
     BUTTON_GAP = 20
-    BUTTON_X = (SCREEN_WIDTH - BUTTON_WIDTH) // 2
-    EASY_BUTTON_Y = 100
-    MEDIUM_BUTTON_Y = EASY_BUTTON_Y + BUTTON_HEIGHT + BUTTON_GAP
-    HARD_BUTTON_Y = MEDIUM_BUTTON_Y + BUTTON_HEIGHT + BUTTON_GAP
-
-
+    BUTTON_X = (SCREEN_WIDTH - (BUTTON_WIDTH * 3 + BUTTON_GAP * 2)) // 2  # Adjusted button X position
+    BUTTON_Y = (SCREEN_HEIGHT - BUTTON_HEIGHT) // 2  # Centered button Y position
 
     # Function to draw buttons
     def draw_button(text, x, y):
         button_rect = pygame.Rect(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
-        pygame.draw.rect(SCREEN, GRAY, button_rect)
+        pygame.draw.rect(SCREEN, ORANGE, button_rect)  # Colored the button orange
         pygame.draw.rect(SCREEN, BLACK, button_rect, 2)
-        text_surface = FONT.render(text, True, BLACK)
+        text_surface = SELECT_FONT.render(text, True, BLACK)
         text_rect = text_surface.get_rect(center=button_rect.center)
         SCREEN.blit(text_surface, text_rect)
 
@@ -424,28 +422,43 @@ def main():
                 home_screen = False
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 mouse_pos = pygame.mouse.get_pos()
-                if EASY_BUTTON_Y <= mouse_pos[1] <= EASY_BUTTON_Y + BUTTON_HEIGHT:
-                    pygame.display.set_caption("Board Display")
-                    sudoku_game(SCREEN, 'Easy')
-                elif MEDIUM_BUTTON_Y <= mouse_pos[1] <= MEDIUM_BUTTON_Y + BUTTON_HEIGHT:
-                    pygame.display.set_caption("Board Display")
-                    sudoku_game(SCREEN, 'Medium')
-                elif HARD_BUTTON_Y <= mouse_pos[1] <= HARD_BUTTON_Y + BUTTON_HEIGHT:
-                    pygame.display.set_caption("Board Display")
-                    sudoku_game(SCREEN, 'Hard')
+                if BUTTON_Y <= mouse_pos[1] <= BUTTON_Y + BUTTON_HEIGHT:
+                    if BUTTON_X <= mouse_pos[0] <= BUTTON_X + BUTTON_WIDTH:
+                        pygame.display.set_caption("Board Display")
+                        sudoku_game(SCREEN, 'Easy')
+                    elif BUTTON_X + BUTTON_WIDTH + BUTTON_GAP <= mouse_pos[0] <= BUTTON_X + 2 * BUTTON_WIDTH + BUTTON_GAP:
+                        pygame.display.set_caption("Board Display")
+                        sudoku_game(SCREEN, 'Medium')
+                    elif BUTTON_X + 2 * (BUTTON_WIDTH + BUTTON_GAP) <= mouse_pos[0] <= BUTTON_X + 3 * BUTTON_WIDTH + 2 * BUTTON_GAP:
+                        pygame.display.set_caption("Board Display")
+                        sudoku_game(SCREEN, 'Hard')
 
         # Clear the screen
-        SCREEN.fill(WHITE)
+        SCREEN.fill(LIGHT_BLUE)  # Fill the screen with light blue
 
-        # Draw buttons
-        draw_button("Easy", BUTTON_X, EASY_BUTTON_Y)
-        draw_button("Medium", BUTTON_X, MEDIUM_BUTTON_Y)
-        draw_button("Hard", BUTTON_X, HARD_BUTTON_Y)
+        # Draw welcome text with light blue background
+        welcome_text = WELCOME_FONT.render("Welcome to Sudoku!", True, BLACK)
+        welcome_rect = welcome_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 4))
+        SCREEN.blit(welcome_text, welcome_rect)
+
+        # Draw "Select Game Mode:" line with light blue background
+        select_text = SELECT_FONT.render("Select Game Mode:", True, BLACK)
+        select_rect = select_text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 3))
+        SCREEN.blit(select_text, select_rect)
+
+        # Draw buttons side by side
+        draw_button("Easy", BUTTON_X, BUTTON_Y)
+        draw_button("Medium", BUTTON_X + BUTTON_WIDTH + BUTTON_GAP, BUTTON_Y)
+        draw_button("Hard", BUTTON_X + 2 * (BUTTON_WIDTH + BUTTON_GAP), BUTTON_Y)
 
         # Update the display
         pygame.display.flip()
 
     pygame.quit()
+
+
+
+
 
 
 def sudoku_game(screen, difficulty):
