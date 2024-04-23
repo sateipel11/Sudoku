@@ -309,15 +309,17 @@ class Board():
     def draw(self):
         self.screen.fill((255, 255, 255))
 
-        cell_size = self.width // 9
+        # Determine the minimum of width and height for cell size calculation
+        min_dimension = min(self.width, self.height)
+        cell_size = min_dimension // 9
+
         for i in range(10):
             if i % 3 == 0:
                 line_thickness = 3
             else:
                 line_thickness = 1
-            pygame.draw.line(self.screen, (0, 0, 0), (i * cell_size, 0), (i * cell_size, self.height), line_thickness)
-            pygame.draw.line(self.screen, (0, 0, 0), (0, i * cell_size), (self.width, i * cell_size), line_thickness)
-
+            pygame.draw.line(self.screen, (0, 0, 0), (i * cell_size, 0), (i * cell_size, min_dimension), line_thickness)
+            pygame.draw.line(self.screen, (0, 0, 0), (0, i * cell_size), (min_dimension, i * cell_size), line_thickness)
 
         font = pygame.font.Font(None, 36)
         for i in range(9):
@@ -334,15 +336,14 @@ class Board():
                         center=((j * cell_size) + cell_size // 2, (i * cell_size) + cell_size // 2))
                     self.screen.blit(text_surface, text_rect)
 
-        for i in range(0, self.width, cell_size * 3):
-            pygame.draw.line(self.screen, (0, 0, 0), (i, 0), (i, self.height), 3)
-            pygame.draw.line(self.screen, (0, 0, 0), (0, i), (self.width, i), 3)
-
+        for i in range(0, min_dimension, cell_size * 3):
+            pygame.draw.line(self.screen, (0, 0, 0), (i, 0), (i, min_dimension), 3)
+            pygame.draw.line(self.screen, (0, 0, 0), (0, i), (min_dimension, i), 3)
 
         if self.selected_cell:
-            selected_rect = pygame.Rect(self.selected_cell.col * cell_size, self.selected_cell.row * cell_size,cell_size, cell_size)
+            selected_rect = pygame.Rect(self.selected_cell.col * cell_size, self.selected_cell.row * cell_size,
+                                        cell_size, cell_size)
             pygame.draw.rect(self.screen, (255, 0, 0), selected_rect, 3)
-
     def select(self, row, col):
         for r in range(9):
             for c in range(9):
@@ -381,7 +382,7 @@ def main():
     pygame.init()
 
     # Set window dimensions
-    SCREEN_WIDTH, SCREEN_HEIGHT = 600, 400
+    SCREEN_WIDTH, SCREEN_HEIGHT = 450, 450
 
     # Create screen
     SCREEN = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
@@ -449,7 +450,7 @@ def main():
 
 def sudoku_game(screen, difficulty):
     # Set window dimensions
-    WIDTH, HEIGHT = 450, 450
+    WIDTH, HEIGHT = 450, 450  # Decrease the size of the window
 
     # Generate Sudoku puzzle
     sudoku_board = generate_sudoku(9, 30 if difficulty == 'Easy' else (40 if difficulty == 'Medium' else 50))
