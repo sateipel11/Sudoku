@@ -416,7 +416,6 @@ def main():
         SCREEN.blit(text_surface, text_rect)
 
     # Main game loop
-    board = None
     home_screen = True
     while home_screen:
         for event in pygame.event.get():
@@ -425,17 +424,14 @@ def main():
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 mouse_pos = pygame.mouse.get_pos()
                 if EASY_BUTTON_Y <= mouse_pos[1] <= EASY_BUTTON_Y + BUTTON_HEIGHT:
-                    sudoku_board = generate_sudoku(9, 30)
                     pygame.display.set_caption("Board Display")
-                    board = Board(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN, "Easy")
+                    sudoku_game(SCREEN, 'Easy')
                 elif MEDIUM_BUTTON_Y <= mouse_pos[1] <= MEDIUM_BUTTON_Y + BUTTON_HEIGHT:
-                    sudoku_board = generate_sudoku(9, 40)
                     pygame.display.set_caption("Board Display")
-                    board = Board(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN, "Medium")
+                    sudoku_game(SCREEN, 'Medium')
                 elif HARD_BUTTON_Y <= mouse_pos[1] <= HARD_BUTTON_Y + BUTTON_HEIGHT:
-                    sudoku_board = generate_sudoku(9, 50)
                     pygame.display.set_caption("Board Display")
-                    board = Board(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN, "Hard")
+                    sudoku_game(SCREEN, 'Hard')
 
         # Clear the screen
         SCREEN.fill(WHITE)
@@ -445,17 +441,57 @@ def main():
         draw_button("Medium", BUTTON_X, MEDIUM_BUTTON_Y)
         draw_button("Hard", BUTTON_X, HARD_BUTTON_Y)
 
-        # Draw the board if it exists
-        if board is not None:
-            board.draw()
-
         # Update the display
         pygame.display.flip()
 
     pygame.quit()
 
 
+def sudoku_game(screen, difficulty):
+    # Set window dimensions
+    WIDTH, HEIGHT = 450, 450
+
+    # Generate Sudoku puzzle
+    sudoku_board = generate_sudoku(9, 30 if difficulty == 'Easy' else (40 if difficulty == 'Medium' else 50))
+
+    # Create board instance
+    board = Board(WIDTH, HEIGHT, screen, difficulty)
+
+    # Set cell values based on generated puzzle
+    for i in range(9):
+        for j in range(9):
+            board.cells[i][j].value = sudoku_board[i][j]
+
+    # Main game loop
+    running = True
+    while running:
+        # Event handling
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
+            elif event.type == pygame.MOUSEBUTTONDOWN:
+                # Handle mouse click
+                mouse_x, mouse_y = pygame.mouse.get_pos()
+                row, col = mouse_y // 50, mouse_x // 50  # Convert mouse coordinates to row and column indices
+                if 0 <= row < 9 and 0 <= col < 9:
+                    board.select(row, col)
+            elif event.type == pygame.KEYDOWN:
+                # Handle key press (for entering numbers)
+                if board.selected_cell:
+                    if event.key == pygame.K_BACKSPACE:
+                        board.selected_cell.set_cell_value(0)
+                    elif event.key in range(pygame.K_1, pygame.K_9 + 1):
+                        board.place_number(event.key - pygame.K_0)
+                    elif event.key == pygame.K_RETURN:
+                        board.sketch(0)  # Clear sketched value when pressing Enter
+
+        # Draw the board
+        screen.fill((255, 255, 255))  # Clear the screen
+        board.draw()
+        pygame.display.flip()  # Update the display
+
+    pygame.quit()
+
+
 if __name__ == "__main__":
     main()
-
-
