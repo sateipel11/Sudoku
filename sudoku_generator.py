@@ -377,9 +377,6 @@ class Board():
         if self.selected_cell:
             self.selected_cell.set_cell_value(0)
 
-
-import pygame
-
 def main():
     pygame.init()
 
@@ -419,28 +416,26 @@ def main():
         SCREEN.blit(text_surface, text_rect)
 
     # Main game loop
-    running = True
-    while running:
+    board = None
+    home_screen = True
+    while home_screen:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                running = False
+                home_screen = False
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 mouse_pos = pygame.mouse.get_pos()
                 if EASY_BUTTON_Y <= mouse_pos[1] <= EASY_BUTTON_Y + BUTTON_HEIGHT:
-                    sudoku_board = generate_sudoku(9, 30)  #
+                    sudoku_board = generate_sudoku(9, 30)
                     pygame.display.set_caption("Board Display")
                     board = Board(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN, "Easy")
-                    board.draw(sudoku_board)
-
-
-
-                    # Code to handle easy difficulty
                 elif MEDIUM_BUTTON_Y <= mouse_pos[1] <= MEDIUM_BUTTON_Y + BUTTON_HEIGHT:
-                    print("Medium button clicked")
-                    # Code to handle medium difficulty
+                    sudoku_board = generate_sudoku(9, 40)
+                    pygame.display.set_caption("Board Display")
+                    board = Board(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN, "Medium")
                 elif HARD_BUTTON_Y <= mouse_pos[1] <= HARD_BUTTON_Y + BUTTON_HEIGHT:
-                    print("Hard button clicked")
-                    # Code to handle hard difficulty
+                    sudoku_board = generate_sudoku(9, 50)
+                    pygame.display.set_caption("Board Display")
+                    board = Board(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN, "Hard")
 
         # Clear the screen
         SCREEN.fill(WHITE)
@@ -450,11 +445,14 @@ def main():
         draw_button("Medium", BUTTON_X, MEDIUM_BUTTON_Y)
         draw_button("Hard", BUTTON_X, HARD_BUTTON_Y)
 
+        # Draw the board if it exists
+        if board is not None:
+            board.draw()
+
         # Update the display
         pygame.display.flip()
 
     pygame.quit()
-
 
 
 if __name__ == "__main__":
