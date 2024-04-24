@@ -3,8 +3,6 @@ import math, random
 import pygame
 
 pygame.init()
-# screen = pygame.display.set_mode((WIDTH, HEIGHT))
-# pygame.display.set_caption('Tic Tac Toe'
 
 class SudokuGenerator:
     '''
@@ -143,13 +141,14 @@ class SudokuGenerator:
     '''
 
     def fill_box(self, row_start, col_start):
-        for i in range(row_start, row_start+2):
-            for j in range(col_start, col_start+2):
-                num = random.randint(1, 9)
-                while num is self.valid_in_box(row_start, col_start, num) == True:
-                    num = random.randint(1, 9)
-                    #self.board[i][j](num)
-
+        nums = list(range(1, 10))  # List of numbers to choose from
+        for i in range(row_start, row_start + 2):
+            for j in range(col_start, col_start + 2):
+                random.shuffle(nums)  # Shuffle the numbers to select randomly
+                for num in nums:
+                    if self.valid_in_box(row_start, col_start, num):
+                        self.board[i][j] = num
+                        break  # Break out of the inner loop once a valid number is found
 
     '''
     Fills the three boxes along the main diagonal of the board
@@ -160,9 +159,9 @@ class SudokuGenerator:
     '''
 
     def fill_diagonal(self):
-        self.fill_box(row_start=0, col_start=0)
-        self.fill_box(self.box_length, self.box_length)
-        self.fill_box(2 * self.box_length, 2 * self.box_length)
+        self.fill_box(0, 0)
+        self.fill_box(3, 3)
+        self.fill_box(6, 6)
 
     '''
     DO NOT CHANGE
@@ -259,7 +258,6 @@ Return: list[list] (a 2D Python list to represent the board)
 def generate_sudoku(size, removed):
     sudoku = SudokuGenerator(size, removed)
     sudoku.fill_values()
-    board = sudoku.get_board()
     sudoku.remove_cells()
     board = sudoku.get_board()
     return board
@@ -307,11 +305,12 @@ class Board():
         self.selected_cell = None
 
     def draw(self):
-        self.screen.fill((255, 255, 255))
+        self.screen.fill((173, 216, 230))
 
         # Determine the minimum of width and height for cell size calculation
         min_dimension = min(self.width, self.height)
-        cell_size = min_dimension // 9
+        cell_size = self.height // 9
+
 
         for i in range(10):
             if i % 3 == 0:
@@ -382,7 +381,7 @@ def main():
     pygame.init()
 
     # Set window dimensions
-    SCREEN_WIDTH, SCREEN_HEIGHT = 450, 450
+    SCREEN_WIDTH, SCREEN_HEIGHT = 450, 500
 
     # Create screen
     SCREEN = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
@@ -463,7 +462,10 @@ def main():
 
 def sudoku_game(screen, difficulty):
     # Set window dimensions
-    WIDTH, HEIGHT = 450, 450  # Decrease the size of the window
+    WIDTH, HEIGHT = 450, 450  # Increased the height to accommodate buttons
+    SCREEN_WIDTH, SCREEN_HEIGHT = 450, 500
+    ORANGE = (255, 165, 0)
+    LIGHT_BLUE = (173, 216, 230)
 
     # Generate Sudoku puzzle
     sudoku_board = generate_sudoku(9, 30 if difficulty == 'Easy' else (40 if difficulty == 'Medium' else 50))
@@ -489,6 +491,22 @@ def sudoku_game(screen, difficulty):
                 row, col = mouse_y // 50, mouse_x // 50  # Convert mouse coordinates to row and column indices
                 if 0 <= row < 9 and 0 <= col < 9:
                     board.select(row, col)
+                # Check for button clicks
+                BUTTON_X_START = (SCREEN_WIDTH - (3 * BUTTON_WIDTH + 2 * BUTTON_GAP)) // 2  # Define this here
+                BUTTON_Y = SCREEN_HEIGHT - BUTTON_HEIGHT - 5  # Adjusted vertical position to move the buttons down
+                if BUTTON_Y <= mouse_y <= BUTTON_Y + BUTTON_HEIGHT:
+                    if BUTTON_X_START <= mouse_x <= BUTTON_X_START + BUTTON_WIDTH:
+                        # Reset button clicked
+                        reset_board(board)
+                    elif BUTTON_X_START + BUTTON_WIDTH + BUTTON_GAP <= mouse_x <= BUTTON_X_START + 2 * BUTTON_WIDTH + BUTTON_GAP:
+                        # Restart button clicked
+                        game_start_screen(screen)
+                        return  # Return from the function to go back to the start screen
+                    elif BUTTON_X_START + 2 * (BUTTON_WIDTH + BUTTON_GAP) <= mouse_x <= BUTTON_X_START + 3 * BUTTON_WIDTH + 2 * BUTTON_GAP:
+                        # Exit button clicked
+                        pygame.quit()
+                        return  # Return from the function to quit the game
+
             elif event.type == pygame.KEYDOWN:
                 # Handle key press (for entering numbers)
                 if board.selected_cell:
@@ -497,15 +515,45 @@ def sudoku_game(screen, difficulty):
                     elif event.key in range(pygame.K_1, pygame.K_9 + 1):
                         board.place_number(event.key - pygame.K_0)
                     elif event.key == pygame.K_RETURN:
-                        board.sketch(0)  # Clear sketched value when pressing Enter
-
-        # Draw the board
-        screen.fill((255, 255, 255))  # Clear the screen
+                        board.sketch(0)  # Clear sketched value when pressing Ente
         board.draw()
+
+        # Define button properties
+        BUTTON_WIDTH = 100
+        BUTTON_HEIGHT = 40
+        BUTTON_GAP = 20
+
+        # Function to draw buttons
+        def draw_button(text, x, y, color):
+            button_rect = pygame.Rect(x, y, BUTTON_WIDTH, BUTTON_HEIGHT)
+            pygame.draw.rect(screen, color, button_rect)
+            pygame.draw.rect(screen, (0, 0, 0), button_rect, 2)
+            font = pygame.font.Font(None, 24)
+            text_surface = font.render(text, True, (0, 0, 0))
+            text_rect = text_surface.get_rect(center=button_rect.center)
+            screen.blit(text_surface, text_rect)
+
+        # Draw buttons
+        BUTTON_X_START = (SCREEN_WIDTH - (3 * BUTTON_WIDTH + 2 * BUTTON_GAP)) // 2
+        BUTTON_Y = SCREEN_HEIGHT - BUTTON_HEIGHT - 5  # Adjusted vertical position to move the buttons down
+        draw_button("Reset", BUTTON_X_START, BUTTON_Y, ORANGE)
+        draw_button("Restart", BUTTON_X_START + BUTTON_WIDTH + BUTTON_GAP, BUTTON_Y, ORANGE)
+        draw_button("Exit", BUTTON_X_START + 2 * (BUTTON_WIDTH + BUTTON_GAP), BUTTON_Y, ORANGE)
+
         pygame.display.flip()  # Update the display
 
     pygame.quit()
 
+def reset_board(board):
+    # Reset the cells where the user has inputted numbers
+    pass
+
+
+
+
+def game_start_screen(screen):
+    # Implement the game start screen functionality
+    pass  # Placeholder for now
 
 if __name__ == "__main__":
     main()
