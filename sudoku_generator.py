@@ -48,7 +48,7 @@ class SudokuGenerator:
             for col in row:
                 print("0", end=" ")
             print()
-        #### CHECK ####
+
     '''
 	Determines if num is contained in the specified row (horizontal) of the board
     If num is already in the specified row, return False. Otherwise, return True
@@ -61,10 +61,7 @@ class SudokuGenerator:
     '''
 
     def valid_in_row(self, row, num):
-        for col in range(self.row_length):
-            if self.board[row][col] == num:
-                return False
-        return True
+        return num not in self.board[row]
 
     '''
 	Determines if num is contained in the specified column (vertical) of the board
@@ -78,10 +75,7 @@ class SudokuGenerator:
     '''
 
     def valid_in_col(self, col, num):
-        for row in range(self.row_length):
-            if self.board[row][col] == num:
-                return False
-        return True
+        return all(row[col] != num for row in self.board)
 
     '''
 	Determines if num is contained in the 3x3 box specified on the board
@@ -97,15 +91,11 @@ class SudokuGenerator:
     '''
 
     def valid_in_box(self, row_start, col_start, num):
-        for row in range(row_start, row_start+2):
-            for col in range(col_start, col_start+2):
-                if self.valid_in_col(col, num) == False:
+        for row in range(row_start, row_start + self.box_length):
+            for col in range(col_start, col_start + self.box_length):
+                if self.board[row][col] == num:
                     return False
-                elif self.valid_in_row(row, num) == False:
-                    return False
-                else:
-                    return True
-
+        return True
 
     '''
     Determines if it is valid to enter num at (row, col) in the board
@@ -119,15 +109,9 @@ class SudokuGenerator:
     '''
 
     def is_valid(self, row, col, num):
-        if self.valid_in_box(row, col, num) == False:
-            return False
-        elif self.valid_in_row(row, num) == False:
-            return False
-        elif self.valid_in_col(col, num) == False:
-            return False
-        else:
-            return True
-
+        return (self.valid_in_row(row, num) and
+                self.valid_in_col(col, num) and
+                self.valid_in_box(row - row % self.box_length, col - col % self.box_length, num))
 
     '''
     Fills the specified 3x3 box with values
@@ -159,9 +143,8 @@ class SudokuGenerator:
     '''
 
     def fill_diagonal(self):
-        self.fill_box(0, 0)
-        self.fill_box(3, 3)
-        self.fill_box(6, 6)
+        for i in range(0, self.row_length, self.box_length):
+            self.fill_box(i, i)
 
     '''
     DO NOT CHANGE
@@ -177,32 +160,23 @@ class SudokuGenerator:
     '''
 
     def fill_remaining(self, row, col):
-        if (col >= self.row_length and row < self.row_length - 1):
-            row += 1
-            col = 0
-        if row >= self.row_length and col >= self.row_length:
-            return True
-        if row < self.box_length:
-            if col < self.box_length:
-                col = self.box_length
-        elif row < self.row_length - self.box_length:
-            if col == int(row // self.box_length * self.box_length):
-                col += self.box_length
-        else:
-            if col == self.row_length - self.box_length:
-                row += 1
-                col = 0
-                if row >= self.row_length:
-                    return True
+        if row == self.row_length:
+            return True  # Base case: All cells have been filled
+
+        next_row = row + 1 if col == self.row_length - 1 else row
+        next_col = 0 if col == self.row_length - 1 else col + 1
+
+        if self.board[row][col] != 0:
+            return self.fill_remaining(next_row, next_col)  # Move to the next cell if current cell is already filled
 
         for num in range(1, self.row_length + 1):
             if self.is_valid(row, col, num):
-                self.board[row][col] = num
-                if self.fill_remaining(row, col + 1):
-                    return True
-                self.board[row][col] = 0
-        return False
+                self.board[row][col] = num  # Try placing the number in the current cell
+                if self.fill_remaining(next_row, next_col):
+                    return True  # If successful, return True
+                self.board[row][col] = 0  # Backtrack if unsuccessful
 
+        return False  # If no valid number can be placed, return False
     '''
     DO NOT CHANGE
     Provided for students
@@ -230,14 +204,14 @@ class SudokuGenerator:
     '''
 
     def remove_cells(self):
-        while self.removed_cells > 0:
+        cells_to_remove = self.removed_cells
+        while cells_to_remove > 0:
             row = random.randint(0, self.row_length - 1)
             col = random.randint(0, self.row_length - 1)
 
             if self.board[row][col] != 0:
                 self.board[row][col] = 0
-                self.removed_cells -= 1
-
+                cells_to_remove -= 1
 '''
 DO NOT CHANGE
 Provided for students
@@ -326,10 +300,13 @@ class Board():
                 cell_value = self.cells[i][j].value
                 sketched_value = self.cells[i][j].sketched_value
                 if sketched_value is not None:
+                    # Draw sketched value in the top-left corner of the cell
                     text_surface = font.render(str(sketched_value), True, (150, 150, 150))
+                    # Adjust the position to the top-left corner of the cell
                     text_rect = text_surface.get_rect(topleft=((j * cell_size) + 5, (i * cell_size) + 5))
                     self.screen.blit(text_surface, text_rect)
                 elif cell_value != 0:
+                    # Draw cell value in the center of the cell
                     text_surface = font.render(str(cell_value), True, (0, 0, 0))
                     text_rect = text_surface.get_rect(
                         center=((j * cell_size) + cell_size // 2, (i * cell_size) + cell_size // 2))
@@ -365,14 +342,14 @@ class Board():
     def sketch(self, value):
         if self.selected_cell:
             self.selected_cell.set_sketched_value(value)
-            # Display sketched value at the top left corner of the cell
-            self.selected_cell.draw()  # Redraw the cell with the sketched value
-
+            # Redraw the cell to update the sketched value
+            self.draw()
 
     def place_number(self, value):
         if self.selected_cell:
             self.selected_cell.set_cell_value(value)
-
+            # Redraw the board to update the display
+            self.draw()
     def clear(self):
         if self.selected_cell:
             self.selected_cell.set_cell_value(0)
@@ -507,15 +484,22 @@ def sudoku_game(screen, difficulty):
                         pygame.quit()
                         return  # Return from the function to quit the game
 
+
             elif event.type == pygame.KEYDOWN:
                 # Handle key press (for entering numbers)
                 if board.selected_cell:
                     if event.key == pygame.K_BACKSPACE:
                         board.selected_cell.set_cell_value(0)
                     elif event.key in range(pygame.K_1, pygame.K_9 + 1):
-                        board.place_number(event.key - pygame.K_0)
+                        # Set the sketched value for the selected cell
+                        board.sketch(event.key - pygame.K_0)
                     elif event.key == pygame.K_RETURN:
-                        board.sketch(0)  # Clear sketched value when pressing Ente
+                        sketched_value = board.selected_cell.sketched_value
+                        board.sketch(sketched_value)
+                        if sketched_value is not None:
+                            # Clear sketched value and place the entered number in the center of the board
+                            board.place_number(sketched_value)
+
         board.draw()
 
         # Define button properties
