@@ -190,6 +190,7 @@ class SudokuGenerator:
         self.fill_diagonal()
         self.fill_remaining(0, self.box_length)
 
+
     '''
     Removes the appropriate number of cells from the board
     This is done by setting some values to 0
@@ -234,7 +235,9 @@ def generate_sudoku(size, removed):
     sudoku.fill_values()
     sudoku.remove_cells()
     board = sudoku.get_board()
+
     return board
+
 
 class cell():
     def __init__(self, value, row, col, screen):
@@ -244,6 +247,8 @@ class cell():
         self.col = col
         self.screen = screen
         self.selected = False
+        self.starting_value = value != 0
+
 
     def set_cell_value(self, value):
         self.value = value
@@ -264,6 +269,7 @@ class cell():
             text_surface = font.render(str(self.value), True, (0,0,0))
             text_rect = text_surface.get_rect(center = cell_rect.center)
             self.screen.blit(text_surface, text_rect)
+
 
         if self.selected:
             pygame.draw.rect(self.screen, (255, 0, 0), cell_rect, 3)
@@ -297,20 +303,24 @@ class Board():
         font = pygame.font.Font(None, 36)
         for i in range(9):
             for j in range(9):
+
                 cell_value = self.cells[i][j].value
                 sketched_value = self.cells[i][j].sketched_value
+                starting_value = self.cells[i][j].starting_value
                 if sketched_value is not None:
                     # Draw sketched value in the top-left corner of the cell
-                    text_surface = font.render(str(sketched_value), True, (150, 150, 150))
+                    text_color = (0, 0, 0) if not starting_value else (150, 150, 150)
+                    text_surface = font.render(str(sketched_value), True, text_color)
                     # Adjust the position to the top-left corner of the cell
                     text_rect = text_surface.get_rect(topleft=((j * cell_size) + 5, (i * cell_size) + 5))
                     self.screen.blit(text_surface, text_rect)
                 elif cell_value != 0:
                     # Draw cell value in the center of the cell
-                    text_surface = font.render(str(cell_value), True, (0, 0, 0))
-                    text_rect = text_surface.get_rect(
-                        center=((j * cell_size) + cell_size // 2, (i * cell_size) + cell_size // 2))
+                    text_color = (0,0,0) if not starting_value else (150,150,150)
+                    text_surface = font.render(str(cell_value), True, text_color)
+                    text_rect = text_surface.get_rect(center=((j * cell_size) + cell_size // 2, (i * cell_size) + cell_size // 2))
                     self.screen.blit(text_surface, text_rect)
+
 
         for i in range(0, min_dimension, cell_size * 3):
             pygame.draw.line(self.screen, (0, 0, 0), (i, 0), (i, min_dimension), 3)
@@ -337,7 +347,7 @@ class Board():
 
     def clear(self):
         if self.selected_cell:
-            self.selected_cell.set_cell_value(0)
+            self.selected_cell.set_cell_value(None)
 
     def sketch(self, value):
         if self.selected_cell:
@@ -350,9 +360,7 @@ class Board():
             self.selected_cell.set_cell_value(value)
             # Redraw the board to update the display
             self.draw()
-    def clear(self):
-        if self.selected_cell:
-            self.selected_cell.set_cell_value(0)
+
 
 def main():
     pygame.init()
@@ -477,7 +485,6 @@ def sudoku_game(screen, difficulty):
                         reset_board(board)
                     elif BUTTON_X_START + BUTTON_WIDTH + BUTTON_GAP <= mouse_x <= BUTTON_X_START + 2 * BUTTON_WIDTH + BUTTON_GAP:
                         # Restart button clicked
-                        game_start_screen(screen)
                         return  # Return from the function to go back to the start screen
                     elif BUTTON_X_START + 2 * (BUTTON_WIDTH + BUTTON_GAP) <= mouse_x <= BUTTON_X_START + 3 * BUTTON_WIDTH + 2 * BUTTON_GAP:
                         # Exit button clicked
@@ -488,17 +495,20 @@ def sudoku_game(screen, difficulty):
             elif event.type == pygame.KEYDOWN:
                 # Handle key press (for entering numbers)
                 if board.selected_cell:
-                    if event.key == pygame.K_BACKSPACE:
-                        board.selected_cell.set_cell_value(0)
+                    if event.key == pygame.K_BACKSPACE or event.key == pygame.K_DELETE:
+                        board.sketch(None)
                     elif event.key in range(pygame.K_1, pygame.K_9 + 1):
                         # Set the sketched value for the selected cell
                         board.sketch(event.key - pygame.K_0)
+
                     elif event.key == pygame.K_RETURN:
                         sketched_value = board.selected_cell.sketched_value
                         board.sketch(sketched_value)
                         if sketched_value is not None:
-                            # Clear sketched value and place the entered number in the center of the board
-                            board.place_number(sketched_value)
+                            board.selected_cell.set_cell_value(sketched_value)
+                            board.selected_cell.set_sketched_value(None)
+                            board.draw()
+
 
         board.draw()
 
@@ -534,10 +544,6 @@ def reset_board(board):
 
 
 
-
-def game_start_screen(screen):
-    # Implement the game start screen functionality
-    pass  # Placeholder for now
 
 if __name__ == "__main__":
     main()
