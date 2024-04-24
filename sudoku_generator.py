@@ -188,7 +188,7 @@ class SudokuGenerator:
 
     def fill_values(self):
         self.fill_diagonal()
-        self.fill_remaining(0, self.box_length)
+        self.fill_remaining(0, self.box_length )
 
 
     '''
@@ -235,7 +235,6 @@ def generate_sudoku(size, removed):
     sudoku.fill_values()
     sudoku.remove_cells()
     board = sudoku.get_board()
-
     return board
 
 
@@ -306,18 +305,18 @@ class Board():
 
                 cell_value = self.cells[i][j].value
                 sketched_value = self.cells[i][j].sketched_value
-                starting_value = self.cells[i][j].starting_value
+
                 if sketched_value is not None:
                     # Draw sketched value in the top-left corner of the cell
-                    text_color = (0, 0, 0) if not starting_value else (150, 150, 150)
-                    text_surface = font.render(str(sketched_value), True, text_color)
+
+                    text_surface = font.render(str(sketched_value), True, (150,150,150))
                     # Adjust the position to the top-left corner of the cell
                     text_rect = text_surface.get_rect(topleft=((j * cell_size) + 5, (i * cell_size) + 5))
                     self.screen.blit(text_surface, text_rect)
                 elif cell_value != 0:
                     # Draw cell value in the center of the cell
-                    text_color = (0,0,0) if not starting_value else (150,150,150)
-                    text_surface = font.render(str(cell_value), True, text_color)
+
+                    text_surface = font.render(str(cell_value), True, (0,0,0))
                     text_rect = text_surface.get_rect(center=((j * cell_size) + cell_size // 2, (i * cell_size) + cell_size // 2))
                     self.screen.blit(text_surface, text_rect)
 
@@ -454,7 +453,6 @@ def sudoku_game(screen, difficulty):
 
     # Generate Sudoku puzzle
     sudoku_board = generate_sudoku(9, 30 if difficulty == 'Easy' else (40 if difficulty == 'Medium' else 50))
-
     # Create board instance
     board = Board(WIDTH, HEIGHT, screen, difficulty)
 
@@ -508,6 +506,7 @@ def sudoku_game(screen, difficulty):
                             board.selected_cell.set_cell_value(sketched_value)
                             board.selected_cell.set_sketched_value(None)
                             board.draw()
+
 
 
         board.draw()
