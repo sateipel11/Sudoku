@@ -550,7 +550,7 @@ def lose_screen(screen):
                 mouse_pos = pygame.mouse.get_pos()
                 if return_button_rect.collidepoint(mouse_pos):
                     return
-                    return
+                    return #returned twice to get user back to main menu
 
 
 def generate_sudoku(row_length, removed_cells):
